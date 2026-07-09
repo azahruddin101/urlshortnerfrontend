@@ -29,28 +29,33 @@ function App() {
   const [searchQuery, setSearchQuery] = useState('')
 
   useEffect(() => {
-    if (token) {
-      fetchHistory()
-    }
-  }, [token])
+    if (!token) return
 
-  const fetchHistory = async () => {
-    try {
-      const response = await fetch(`${BACKEND_URL}/url/my-urls`, {
-        headers: {
-          'Authorization': `Bearer ${token}`
+    let isActive = true
+
+    fetch(`${BACKEND_URL}/url/my-urls`, {
+      headers: {
+        'Authorization': `Bearer ${token}`
+      }
+    })
+      .then(async (response) => {
+        if (response.ok) {
+          const resData = await response.json()
+          if (isActive) {
+            setMyUrls(resData.data || [])
+          }
+        } else if (response.status === 401) {
+          handleLogout()
         }
       })
-      if (response.ok) {
-        const resData = await response.json()
-        setMyUrls(resData.data || [])
-      } else if (response.status === 401) {
-        handleLogout()
-      }
-    } catch (err) {
-      console.error('Failed to fetch URL history:', err)
+      .catch((err) => {
+        console.error('Failed to fetch URL history:', err)
+      })
+
+    return () => {
+      isActive = false
     }
-  }
+  }, [token])
 
   const handleAuth = async (e) => {
     e.preventDefault()
@@ -92,13 +97,32 @@ function App() {
     }
   }
 
-  const handleLogout = () => {
+  function handleLogout() {
     localStorage.removeItem('token')
     localStorage.removeItem('username')
     setToken('')
     setUsername('')
     setMyUrls([])
     setShortenedResult(null)
+  }
+
+  function fetchHistory() {
+    fetch(`${BACKEND_URL}/url/my-urls`, {
+      headers: {
+        'Authorization': `Bearer ${token}`
+      }
+    })
+      .then(async (response) => {
+        if (response.ok) {
+          const resData = await response.json()
+          setMyUrls(resData.data || [])
+        } else if (response.status === 401) {
+          handleLogout()
+        }
+      })
+      .catch((err) => {
+        console.error('Failed to fetch URL history:', err)
+      })
   }
 
   const handleShorten = async (e) => {
